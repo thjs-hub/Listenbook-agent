@@ -39,21 +39,30 @@ class FlowLoader:
         flows: list[Flow] = []
 
         for flow_id, flow_data in data["flows"].items():
-            # 解析槽位
-            slot_defs: dict[str, FlowSlot] = {}
-            for slot_name, slot_info in slots_raw.items():
-                slot_defs[slot_name] = FlowSlot(
-                    name=slot_name,
-                    type=slot_info.get("type", "text"),
-                    label=slot_info.get("label", ""),
-                    description=slot_info.get("description", ""),
-                )
-
             # 解析步骤
             steps: list[FlowStep] = []
             for step_data in flow_data.get("steps", []):
                 step = self._parse_step(step_data)
                 steps.append(step)
+
+            # 只收集该流程实际使用的槽位
+            used_slot_names: set[str] = set()
+            for step in steps:
+                if hasattr(step, "slot_name") and step.slot_name:
+                    used_slot_names.add(step.slot_name)
+                if hasattr(step, "args") and isinstance(step.args, dict):
+                    self._collect_slot_refs(str(step.args), used_slot_names)
+
+            # 解析槽位 —— 仅保留该流程引用的槽位
+            slot_defs: dict[str, FlowSlot] = {}
+            for slot_name, slot_info in slots_raw.items():
+                if slot_name in used_slot_names:
+                    slot_defs[slot_name] = FlowSlot(
+                        name=slot_name,
+                        type=slot_info.get("type", "text"),
+                        label=slot_info.get("label", ""),
+                        description=slot_info.get("description", ""),
+                    )
 
             flows.append(Flow(
                 flow_id=flow_id,
@@ -113,3 +122,10 @@ class FlowLoader:
             else:
                 links.append(FlowStepStaticLink(target=item.get("target", item)))
         return links
+
+    @staticmethod
+    def _collect_slot_refs(text: str, slot_names: set[str]) -> None:
+        """从 Jinja2 模板文本中提取 slots.xxx 引用。"""
+        import re
+        for match in re.finditer(r"slots\.(\w+)", text):
+            slot_names.add(match.group(1))

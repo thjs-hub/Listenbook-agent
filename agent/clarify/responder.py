@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from langchain_core.prompts import PromptTemplate
 
 from agent.domain.messages import BotMessage
 from agent.domain.turn_plan import ClarifyReason
@@ -39,12 +38,12 @@ class ClarifyResponder:
         fallback = _FALLBACK_RESPONSES.get(reason, str(_FALLBACK_RESPONSES[ClarifyReason.AMBIGUOUS_INTENT]))
 
         try:
-            template = load_prompt_template("clarify_respond")
-            chain = PromptTemplate.from_template(template) | self.llm
-            result = await chain.ainvoke({
-                "reason": reason.value,
-                "fallback_text": fallback,
-            })
+            from jinja2 import Template as Jinja2Template
+            template_src = load_prompt_template("clarify_respond")
+            rendered = Jinja2Template(template_src).render(
+                reason=reason.value,
+            )
+            result = await self.llm.ainvoke(rendered)
             text = result.content if hasattr(result, "content") else str(result)
             return [BotMessage(text=text)]
         except Exception:

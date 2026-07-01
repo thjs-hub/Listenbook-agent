@@ -30,13 +30,20 @@ class KnowledgeHandler:
         self.responder = responder
 
     async def hand(self, state: DialogueState, intent_ids: list[str]) -> list[BotMessage]:
+        import logging
+        logger = logging.getLogger("KnowledgeHandler")
         provider_ids = self._collect_provider_ids(intent_ids)
         chunks: list[str] = []
         for pid in provider_ids:
             try:
                 provider = self.registry.get(pid)
+            except KeyError:
+                logger.warning("Unknown knowledge provider: %s", pid)
+                continue
+            try:
                 chunks.extend(await provider.retrieve(state))
-            except (KeyError, Exception):
+            except Exception:
+                logger.warning("Provider %s.retrieve() failed", pid, exc_info=True)
                 continue
 
         session = state.current_session()

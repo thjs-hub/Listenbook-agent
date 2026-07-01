@@ -37,14 +37,15 @@ class ChitChatResponder:
             user_text = pending.user_message.text
 
         try:
-            template = load_prompt_template("chitchat_respond")
-            chain = PromptTemplate.from_template(template) | self.llm
+            from jinja2 import Template as Jinja2Template
+            template_src = load_prompt_template("chitchat_respond")
             recent = session.turns[-5:] if session else []
             history = ChatHistoryBuilder.build(recent)
-            result = await chain.ainvoke({
-                "user_message": user_text,
-                "recent_conversation": history,
-            })
+            rendered = Jinja2Template(template_src).render(
+                user_message=user_text,
+                recent_conversation=history,
+            )
+            result = await self.llm.ainvoke(rendered)
             text = result.content if hasattr(result, "content") else str(result)
             return [BotMessage(text=text)]
         except Exception:

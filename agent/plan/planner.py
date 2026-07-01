@@ -1,16 +1,22 @@
 """TurnPlanner 轮次规划器 —— 阶段 5.1 实现。
 
 调用 LLM 分析用户消息，输出结构化路由决策 TurnPlan。
+
+注意：turn_plan.jinja2 使用 Jinja2 双花括号语法，不能直接用 LangChain 的
+PromptTemplate.from_template()（单花括号），否则 JSON 示例中的 {} 会被误解析。
+必须先 Jinja2 渲染再送入 LLM。
 """
 
 from __future__ import annotations
 
 import json
+import logging
+import re
 from typing import TYPE_CHECKING
 
-from langchain_core.output_parsers import JsonOutputParser
-from langchain_core.prompts import PromptTemplate
+from jinja2 import Template as Jinja2Template
 
+from agent.domain.messages import BotMessage
 from agent.domain.turn_plan import TurnPlan
 from agent.history import ChatHistoryBuilder
 from agent.infrastructure.llm_client import create_llm
@@ -21,6 +27,8 @@ if TYPE_CHECKING:
     from agent.domain.state import DialogueState
     from agent.knowledge.intents import KnowledgeIntent
     from agent.task.flow.flows import FlowsList
+
+logger = logging.getLogger("TurnPlanner")
 
 
 class TurnPlanner:
@@ -78,7 +86,24 @@ class TurnPlanner:
         }
 
     async def _predict_from_prompt_inputs(self, inputs: dict) -> TurnPlan:
-        template = load_prompt_template("turn_plan")
-        chain = PromptTemplate.from_template(template) | self.llm | JsonOutputParser()
-        result_dict = await chain.ainvoke(inputs)
+        template_src = load_prompt_template("turn_plan")
+        # Jinja2 渲染（双花括号），避免 JSON 示例中的 {} 被误解析
+        rendered = Jinja2Template(template_src).render(**inputs)
+
+        # 请求 LLM 返回 JSON
+        llm_json = self.llm.bind(response_format={"type": "json_object"})
+        result = await llm_json.ainvoke(rendered)
+        text = result.content if hasattr(result, "content") else str(result)
+
+        # 清理可能的 markdown 代码块包裹
+        text = text.strip()
+        text = re.sub(r"^```(?:json)?\s*\n?", "", text, flags=re.IGNORECASE)
+        text = re.sub(r"\n?\s*```$", "", text)
+
+        try:
+            result_dict = json.loads(text)
+        except json.JSONDecodeError as e:
+            logger.warning("LLM JSON parse failed: %s — raw: %.200s", e, text)
+            raise ValueError(f"TurnPlanner failed to produce valid JSON: {e}") from e
+
         return TurnPlan.from_dict(result_dict)

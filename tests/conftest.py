@@ -11,6 +11,10 @@ from fastapi.testclient import TestClient
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 
+# 先加载 .env，再用 setdefault 兜底（load_dotenv(override=False) 不覆盖已有值）
+from dotenv import load_dotenv
+load_dotenv(ROOT_DIR / ".env")
+
 os.environ.setdefault("DB_HOST", "127.0.0.1")
 os.environ.setdefault("DB_PORT", "3306")
 os.environ.setdefault("DB_USER", "root")

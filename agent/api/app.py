@@ -44,6 +44,12 @@ def create_app() -> FastAPI:
     from agent.api.router.chat_router import router as chat_router
     app.include_router(chat_router)
 
+    # 挂载静态文件（调试前端 —— 独立路径避免与 API 冲突）
+    from fastapi.staticfiles import StaticFiles
+    from agent.config.settings import STATIC_DIR
+    if STATIC_DIR.exists():
+        app.mount("/debug", StaticFiles(directory=str(STATIC_DIR), html=True), name="static")
+
     @app.get("/health")
     async def health() -> dict:
         return {"status": "ok", "service": "BookMate Agent"}

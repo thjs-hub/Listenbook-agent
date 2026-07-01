@@ -94,7 +94,7 @@ class StartedSystemContext(SystemContext):
 
     def to_dict(self) -> dict:
         return {
-            **super().to_dict(),
+            **{"flow_id": self.flow_id, "step_id": self.step_id},
             "started_flow_id": self.started_flow_id,
             "started_flow_name": self.started_flow_name,
         }
@@ -134,7 +134,7 @@ class InterruptedSystemContext(SystemContext):
 
     def to_dict(self) -> dict:
         return {
-            **super().to_dict(),
+            **{"flow_id": self.flow_id, "step_id": self.step_id},
             "interrupted_flow_id": self.interrupted_flow_id,
             "interrupted_flow_name": self.interrupted_flow_name,
             "started_flow_id": self.started_flow_id,
@@ -167,7 +167,7 @@ class ResumedSystemContext(SystemContext):
 
     def to_dict(self) -> dict:
         return {
-            **super().to_dict(),
+            **{"flow_id": self.flow_id, "step_id": self.step_id},
             "resumed_flow_id": self.resumed_flow_id,
             "resumed_flow_name": self.resumed_flow_name,
         }
@@ -196,7 +196,7 @@ class CanceledSystemContext(SystemContext):
 
     def to_dict(self) -> dict:
         return {
-            **super().to_dict(),
+            **{"flow_id": self.flow_id, "step_id": self.step_id},
             "canceled_flow_id": self.canceled_flow_id,
             "canceled_flow_name": self.canceled_flow_name,
         }
@@ -225,7 +225,7 @@ class CollectedSystemContext(SystemContext):
 
     def to_dict(self) -> dict:
         return {
-            **super().to_dict(),
+            **{"flow_id": self.flow_id, "step_id": self.step_id},
             "response": self.response,
             "slot_name": self.slot_name,
         }
@@ -252,7 +252,7 @@ class CannotHandleSystemContext(SystemContext):
 
     def to_dict(self) -> dict:
         return {
-            **super().to_dict(),
+            **{"flow_id": self.flow_id, "step_id": self.step_id},
             "reason": self.reason,
         }
 

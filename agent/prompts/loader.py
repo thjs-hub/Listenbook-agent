@@ -22,5 +22,12 @@ def load_prompt_template(name: str) -> str:
         模板原始字符串，可被 Jinja2 Template() 或 LangChain PromptTemplate 使用。
     """
     file_path = PROMPT_DIR / f"{name}.jinja2"
-    with open(file_path, "r", encoding="utf-8") as f:
-        return f.read()
+    try:
+        with open(file_path, "r", encoding="utf-8") as f:
+            return f.read()
+    except FileNotFoundError:
+        available = [p.stem for p in PROMPT_DIR.glob("*.jinja2")]
+        raise FileNotFoundError(
+            f"Prompt template '{name}.jinja2' not found at {file_path}. "
+            f"Available templates: {available}"
+        ) from None
