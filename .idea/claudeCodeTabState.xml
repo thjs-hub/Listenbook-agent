@@ -10,7 +10,7 @@
               <option name="sessionId" value="09cfc85c-2a08-4d85-8bd4-95a64bcbc6cc" />
               <option name="cwd" value="$PROJECT_DIR$" />
               <option name="model" value="claude-opus-4-7[1m]" />
-              <option name="permissionMode" value="plan" />
+              <option name="permissionMode" value="acceptEdits" />
               <option name="reasoningEffort" value="high" />
             </TabSessionState>
           </value>
