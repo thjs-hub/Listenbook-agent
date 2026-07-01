@@ -40,6 +40,10 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    # 挂载 Chat API 路由
+    from agent.api.router.chat_router import router as chat_router
+    app.include_router(chat_router)
+
     @app.get("/health")
     async def health() -> dict:
         return {"status": "ok", "service": "BookMate Agent"}
